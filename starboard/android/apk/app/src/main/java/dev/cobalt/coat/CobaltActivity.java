@@ -29,8 +29,11 @@ import android.util.Pair;
 import android.view.Surface;
 import android.view.Display;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.ViewGroup.LayoutParams;
 import android.view.ViewParent;
+import android.view.Window;
+import android.view.WindowManager;
 import android.widget.FrameLayout;
 import androidx.annotation.CallSuper;
 import com.google.androidgamesdk.GameActivity;
@@ -77,6 +80,10 @@ public abstract class CobaltActivity extends GameActivity {
   private VideoSurfaceView videoSurfaceView;
 
   private boolean forceCreateNewVideoSurfaceView = false;
+
+  private View screenDimOverlay;
+
+  private boolean isScreenDimmed = false;
 
   private long timeInNanoseconds;
 
@@ -461,4 +468,51 @@ public abstract class CobaltActivity extends GameActivity {
 
     runOnUiThread(runnable);
   }
+
+  public void setDimScreen(float dimPercent) {
+    Runnable runnable =
+        new Runnable() {
+          @Override
+          public void run() {
+            // Clamp to 0-100 range
+            float clamped = Math.max(0, Math.min(100, dimPercent));
+
+            if (clamped > 0) {
+              // Create or reuse dim overlay
+              if (screenDimOverlay == null) {
+                screenDimOverlay = new View(CobaltActivity.this);
+                screenDimOverlay.setLayoutParams(new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+                addContentView(screenDimOverlay, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+              }
+
+              // Calculate alpha: at 0% opacity is 0, at 100% opacity is 255
+              int alpha = (int) (255 * (clamped / 100f));
+              int color = (alpha << 24) | 0x000000; // Semi-transparent black
+              screenDimOverlay.setBackgroundColor(color);
+              screenDimOverlay.setVisibility(View.VISIBLE);
+              isScreenDimmed = true;
+            } else {
+              // Hide overlay when dimming is 0%
+              if (screenDimOverlay != null) {
+                screenDimOverlay.setVisibility(View.GONE);
+              }
+              isScreenDimmed = false;
+            }
+          }
+        };
+
+    runOnUiThread(runnable);
+  }
+
+  @Override
+  public boolean onKeyDown(int keyCode, android.view.KeyEvent event) {
+    // If screen is dimmed, any key press will undim it
+    if (isScreenDimmed) {
+      setDimScreen(0);
+      return true; // Consume the event
+    }
+    // Forward to parent handler for other cases
+    return super.onKeyDown(keyCode, event);
+  }
 }
+

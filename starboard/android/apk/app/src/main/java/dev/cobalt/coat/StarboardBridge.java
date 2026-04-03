@@ -941,6 +941,15 @@ public class StarboardBridge {
     }
   }
 
+  @SuppressWarnings("unused")
+  @UsedByNative
+  protected void setDimScreen(float dimLevel) {
+    Activity activity = activityHolder.get();
+    if (activity instanceof CobaltActivity) {
+      ((CobaltActivity) activity).setDimScreen(dimLevel);
+    }
+  }
+
   private static boolean isMultiple(float refreshRate, float fps, float tolerance) {
     float ratio = refreshRate / fps;
     float nearestInt = Math.round(ratio);

@@ -50,10 +50,13 @@ class H5vccTizenTube : public script::Wrappable {
   bool SetUserAgent(const std::string& user_agent) const;
   std::string GetArchitecture() const;
   void SetFrameRate(float frame_rate) const;
+  void SetDimScreen(float dim_level) const;
+  void ToggleDimScreen() const;
 
   DEFINE_WRAPPABLE_TYPE(H5vccTizenTube);
 
  private:
+  mutable float current_dim_level_ = 0.0f;
   cobalt::network::NetworkModule* network_module_ = nullptr;
   cobalt::persistent_storage::PersistentSettings* persistent_settings_ =
       nullptr;

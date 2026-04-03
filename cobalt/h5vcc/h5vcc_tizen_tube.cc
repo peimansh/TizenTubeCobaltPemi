@@ -104,5 +104,26 @@ void H5vccTizenTube::SetFrameRate(float frame_rate) const {
 #endif
 }
 
+void H5vccTizenTube::SetDimScreen(float dim_level) const {
+#if defined(ANDROID)
+  JniEnvExt* env = JniEnvExt::Get();
+  // Accept 0-100 percent values, pass through as-is
+  // Values outside 0-100 are clamped by Android side
+  current_dim_level_ = dim_level;
+  env->CallStarboardVoidMethodOrAbort("setDimScreen", "(F)V", dim_level);
+#endif
+}
+
+void H5vccTizenTube::ToggleDimScreen() const {
+#if defined(ANDROID)
+  // Toggle between fully dimmed (100%) and normal (0%)
+  if (current_dim_level_ > 0) {
+    SetDimScreen(0);
+  } else {
+    SetDimScreen(100);
+  }
+#endif
+}
+
 }  // namespace h5vcc
 }  // namespace cobalt
