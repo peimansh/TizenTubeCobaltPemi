@@ -29,8 +29,11 @@ import android.util.Pair;
 import android.view.Surface;
 import android.view.Display;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.ViewGroup.LayoutParams;
 import android.view.ViewParent;
+import android.view.Window;
+import android.view.WindowManager;
 import android.widget.FrameLayout;
 import androidx.annotation.CallSuper;
 import com.google.androidgamesdk.GameActivity;
@@ -77,6 +80,8 @@ public abstract class CobaltActivity extends GameActivity {
   private VideoSurfaceView videoSurfaceView;
 
   private boolean forceCreateNewVideoSurfaceView = false;
+
+  private View screenDimOverlay;
 
   private long timeInNanoseconds;
 
@@ -461,4 +466,34 @@ public abstract class CobaltActivity extends GameActivity {
 
     runOnUiThread(runnable);
   }
+
+  public void setDimScreen(float dimPercent) {
+    runOnUiThread(() -> {
+      float clamped = Math.max(0, Math.min(100, dimPercent));
+
+      if (clamped > 0) {
+        if (screenDimOverlay == null) {
+          screenDimOverlay = new View(CobaltActivity.this);
+          WindowManager.LayoutParams wmParams = new WindowManager.LayoutParams(
+              WindowManager.LayoutParams.MATCH_PARENT,
+              WindowManager.LayoutParams.MATCH_PARENT,
+              WindowManager.LayoutParams.TYPE_APPLICATION,
+              WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                  | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                  | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+              android.graphics.PixelFormat.TRANSLUCENT
+          );
+          getWindowManager().addView(screenDimOverlay, wmParams);
+        }
+        int alpha = (int) (255 * (clamped / 100f));
+        screenDimOverlay.setBackgroundColor(alpha << 24);
+        screenDimOverlay.setVisibility(View.VISIBLE);
+      } else {
+        if (screenDimOverlay != null) {
+          screenDimOverlay.setVisibility(View.GONE);
+        }
+      }
+    });
+  }
 }
+

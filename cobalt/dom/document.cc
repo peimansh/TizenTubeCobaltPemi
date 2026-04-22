@@ -1251,6 +1251,91 @@ void Document::DispatchOnLoadEvent() {
 
   current_head->AppendChild(script);
 
+  // Inject dim screen button into YouTube TV player transport controls.
+  // Hooks JSON.parse to find transportControlsRenderer.promotedActions in
+  // YouTube TV API responses and adds a "Dim Screen" button. Also patches
+  // _yttv resolveCommand handlers to intercept the custom action and call
+  // the native ToggleDimScreen API via h5vcc.tizentube.
+  scoped_refptr<HTMLScriptElement> dim_script =
+      this->CreateElement("script")->AsHTMLElement()->AsHTMLScriptElement();
+  dim_script->set_text_content(std::string(
+      "(function(){"
+      "  var _currentParse = JSON.parse;"
+      "  var _lastToggleTime = 0;"
+      "  function findTransportControls(obj, path, depth){"
+      "    if(!obj || typeof obj !== 'object' || depth > 4) return null;"
+      "    if(obj.transportControlsRenderer && obj.transportControlsRenderer.promotedActions){"
+      "      return {actions: obj.transportControlsRenderer.promotedActions};"
+      "    }"
+      "    var keys = Object.keys(obj);"
+      "    for(var i=0; i<keys.length && i<20; i++){"
+      "      var r = findTransportControls(obj[keys[i]], path + '.' + keys[i], depth+1);"
+      "      if(r) return r;"
+      "    }"
+      "    return null;"
+      "  }"
+      "  function dimInjector(result){"
+      "    try{"
+      "      if(result && typeof result === 'object'){"
+      "        var found = findTransportControls(result, 'root', 0);"
+      "        if(found){"
+      "          var actions = found.actions;"
+      "          var hasDim = false;"
+      "          for(var i=0;i<actions.length;i++){"
+      "            try{var br=actions[i].button&&actions[i].button.buttonRenderer;"
+      "              if(br&&br.command&&br.command.customAction"
+      "                &&br.command.customAction.action==='TOGGLE_DIM_SCREEN')"
+      "                {hasDim=true;break;}"
+      "            }catch(ee){}"
+      "          }"
+      "          if(!hasDim){"
+      "            actions.push({"
+      "              type:'TRANSPORT_CONTROLS_BUTTON_TYPE_ABOUT_BUTTON',"
+      "              button:{buttonRenderer:{"
+      "                isDisabled:false,"
+      "                text:{runs:[{text:'Dim Screen'}]},"
+      "                command:{clickTrackingParams:null,"
+      "                  customAction:{action:'TOGGLE_DIM_SCREEN'}},"
+      "                trackingParams:null"
+      "              }}"
+      "            });"
+      "          }"
+      "        }"
+      "      }"
+      "    }catch(e){}"
+      "    return result;"
+      "  }"
+      "  Object.defineProperty(JSON,'parse',{"
+      "    get:function(){var cp=_currentParse;return function(){"
+      "      return dimInjector(cp.apply(this,arguments));};},"
+      "    set:function(v){_currentParse=v;},"
+      "    configurable:true"
+      "  });"
+      "  setInterval(function(){"
+      "    if(!window._yttv||!window.h5vcc||!window.h5vcc.tizentube)return;"
+      "    var keys=Object.keys(window._yttv);"
+      "    for(var i=0;i<keys.length;i++){"
+      "      var e=window._yttv[keys[i]];"
+      "      if(e&&e.instance&&e.instance.resolveCommand&&!e.instance.resolveCommand._dimPatched){"
+      "        var orig=e.instance.resolveCommand;"
+      "        e.instance.resolveCommand=function(cmd,ctx){"
+      "          if(cmd&&cmd.customAction&&cmd.customAction.action==='TOGGLE_DIM_SCREEN'){"
+      "            var now=Date.now();"
+      "            if(now-_lastToggleTime<300){return true;}"
+      "            _lastToggleTime=now;"
+      "            try{window.h5vcc.tizentube.ToggleDimScreen();}catch(ex){}"
+      "            return true;"
+      "          }"
+      "          return orig.call(this,cmd,ctx);"
+      "        };"
+      "        e.instance.resolveCommand._dimPatched=true;"
+      "      }"
+      "    }"
+      "  },2000);"
+      "})();"
+  ));
+  current_head->AppendChild(dim_script);
+
   if (HasBrowsingContext()) {
     // Update the current timeline sample time and then update computed styles
     // before dispatching the onload event.  This guarantees that computed

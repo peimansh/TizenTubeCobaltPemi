@@ -18,4 +18,6 @@ interface H5vccTizenTube {
     boolean SetUserAgent(DOMString user_agent);
     DOMString GetArchitecture();
     void SetFrameRate(float frame_rate);
+    void SetDimScreen(float dim_level);
+    void ToggleDimScreen();
 };

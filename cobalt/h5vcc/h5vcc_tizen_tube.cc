@@ -104,5 +104,23 @@ void H5vccTizenTube::SetFrameRate(float frame_rate) const {
 #endif
 }
 
+void H5vccTizenTube::SetDimScreen(float dim_level) const {
+#if defined(ANDROID)
+  JniEnvExt* env = JniEnvExt::Get();
+  current_dim_level_ = dim_level;
+  env->CallStarboardVoidMethodOrAbort("setDimScreen", "(F)V", dim_level);
+#endif
+}
+
+void H5vccTizenTube::ToggleDimScreen() const {
+#if defined(ANDROID)
+  if (current_dim_level_ > 0) {
+    SetDimScreen(0);
+  } else {
+    SetDimScreen(100);
+  }
+#endif
+}
+
 }  // namespace h5vcc
 }  // namespace cobalt
