@@ -14,5 +14,13 @@
 
 import("//starboard/build/config/mac/xcode_tools_path.gni")
 
-apple_clang_base_path =
-    "$xcode_tools_path/Toolchains/XcodeDefault.xctoolchain/usr/bin/"
+_xctoolchain_path = "$xcode_tools_path/Toolchains/XcodeDefault.xctoolchain/usr/bin/"
+_clt_path = "$xcode_tools_path/usr/bin/"
+
+# Use XcodeDefault.xctoolchain path if it exists (full Xcode), otherwise
+# fall back to Command Line Tools path.
+apple_clang_base_path = _clt_path
+if (exec_script("//starboard/build/util/path_exists.py",
+                [ _xctoolchain_path ], "json")) {
+  apple_clang_base_path = _xctoolchain_path
+}

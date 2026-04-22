@@ -289,6 +289,19 @@ std::unique_ptr<MediaCodecBridge> MediaCodecBridge::CreateVideoMediaCodecBridge(
         /* bitrate = */ 0,
         /* fps = */ 0);
   }
+  if (decoder_name.empty() && must_support_secure) {
+    // On fourth pass, forget secure decoder requirement. This allows playback
+    // on devices/emulators that only have L3 Widevine (no secure decoders).
+    SB_LOG(WARNING) << "No secure decoder found for " << mime
+                    << ", falling back to non-secure decoder.";
+    decoder_name = MediaCapabilitiesCache::GetInstance()->FindVideoDecoder(
+        mime, /* must_support_secure = */ false, /* must_support_hdr = */ false,
+        /* require_software_codec = */ false, must_support_tunnel_mode,
+        /* frame_width = */ 0,
+        /* frame_height = */ 0,
+        /* bitrate = */ 0,
+        /* fps = */ 0);
+  }
 
   if (decoder_name.empty()) {
     *error_message =

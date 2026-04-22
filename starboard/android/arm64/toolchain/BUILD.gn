@@ -21,9 +21,9 @@ gcc_toolchain("target") {
   cc = "$prefix/aarch64-linux-android${android_ndk_api_level}-clang"
   cxx = "$prefix/aarch64-linux-android${android_ndk_api_level}-clang++"
   ld = cxx
-  readelf = "readelf"
-  ar = "ar"
-  nm = "nm"
+  readelf = "$prefix/llvm-readelf"
+  ar = "$prefix/llvm-ar"
+  nm = "$prefix/llvm-nm"
 
   toolchain_args = {
     is_clang = true
@@ -35,9 +35,9 @@ gcc_toolchain("native_target") {
   cc = "$prefix/aarch64-linux-android${android_ndk_api_level}-clang"
   cxx = "$prefix/aarch64-linux-android${android_ndk_api_level}-clang++"
   ld = cxx
-  readelf = "readelf"
-  ar = "ar"
-  nm = "nm"
+  readelf = "$prefix/llvm-readelf"
+  ar = "$prefix/llvm-ar"
+  nm = "$prefix/llvm-nm"
 
   toolchain_args = {
     is_starboard = false

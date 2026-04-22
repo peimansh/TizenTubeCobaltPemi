@@ -29,5 +29,10 @@ if (android_ndk_path == "") {
   android_ndk_path = "$android_sdk_path/ndk/$sb_android_ndk_version"
 }
 
-android_toolchain_path =
-    "$android_ndk_path/toolchains/llvm/prebuilt/linux-x86_64"
+if (host_os == "mac") {
+  android_toolchain_path =
+      "$android_ndk_path/toolchains/llvm/prebuilt/darwin-x86_64"
+} else {
+  android_toolchain_path =
+      "$android_ndk_path/toolchains/llvm/prebuilt/linux-x86_64"
+}

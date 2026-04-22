@@ -85,6 +85,9 @@ public abstract class CobaltActivity extends GameActivity {
 
   private boolean isScreenDimmed = false;
 
+  // Timestamp of when dim was last set, to prevent onKeyDown from immediately undoing it
+  private long lastDimSetTimeMs = 0;
+
   private long timeInNanoseconds;
 
   private static native void nativeLowMemoryEvent();
@@ -470,19 +473,30 @@ public abstract class CobaltActivity extends GameActivity {
   }
 
   public void setDimScreen(float dimPercent) {
+    android.util.Log.i("DIM-JAVA", "setDimScreen called with dimPercent=" + dimPercent);
     Runnable runnable =
         new Runnable() {
           @Override
           public void run() {
+            android.util.Log.i("DIM-JAVA", "setDimScreen runOnUiThread executing");
             // Clamp to 0-100 range
             float clamped = Math.max(0, Math.min(100, dimPercent));
 
             if (clamped > 0) {
-              // Create or reuse dim overlay
+              // Use WindowManager to add overlay ON TOP of all surfaces (including OpenGL)
               if (screenDimOverlay == null) {
                 screenDimOverlay = new View(CobaltActivity.this);
-                screenDimOverlay.setLayoutParams(new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
-                addContentView(screenDimOverlay, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+                WindowManager.LayoutParams wmParams = new WindowManager.LayoutParams(
+                    WindowManager.LayoutParams.MATCH_PARENT,
+                    WindowManager.LayoutParams.MATCH_PARENT,
+                    WindowManager.LayoutParams.TYPE_APPLICATION,
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                        | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                    android.graphics.PixelFormat.TRANSLUCENT
+                );
+                getWindowManager().addView(screenDimOverlay, wmParams);
+                android.util.Log.i("DIM-JAVA", "Created overlay via WindowManager");
               }
 
               // Calculate alpha: at 0% opacity is 0, at 100% opacity is 255
@@ -490,11 +504,14 @@ public abstract class CobaltActivity extends GameActivity {
               int color = (alpha << 24) | 0x000000; // Semi-transparent black
               screenDimOverlay.setBackgroundColor(color);
               screenDimOverlay.setVisibility(View.VISIBLE);
+              android.util.Log.i("DIM-JAVA", "Overlay set visible, alpha=" + alpha + " color=0x" + Integer.toHexString(color));
               isScreenDimmed = true;
+              lastDimSetTimeMs = System.currentTimeMillis();
             } else {
               // Hide overlay when dimming is 0%
               if (screenDimOverlay != null) {
                 screenDimOverlay.setVisibility(View.GONE);
+                android.util.Log.i("DIM-JAVA", "Overlay hidden");
               }
               isScreenDimmed = false;
             }
@@ -504,15 +521,7 @@ public abstract class CobaltActivity extends GameActivity {
     runOnUiThread(runnable);
   }
 
-  @Override
-  public boolean onKeyDown(int keyCode, android.view.KeyEvent event) {
-    // If screen is dimmed, any key press will undim it
-    if (isScreenDimmed) {
-      setDimScreen(0);
-      return true; // Consume the event
-    }
-    // Forward to parent handler for other cases
-    return super.onKeyDown(keyCode, event);
-  }
+  // Dim toggle is handled entirely via the dim button (ToggleDimScreen in C++).
+  // No onKeyDown override needed — press dim button to dim, press again to undim.
 }
 

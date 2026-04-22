@@ -10,3 +10,8 @@
 _certs/
 .coverage
 compile_commands.json
+core
+
+# Build artifacts
+third_party/protobuf/java/lite/target/
+out/

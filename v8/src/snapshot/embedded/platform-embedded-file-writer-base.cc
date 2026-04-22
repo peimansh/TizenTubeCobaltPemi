@@ -159,6 +159,12 @@ std::unique_ptr<PlatformEmbeddedFileWriterBase> NewPlatformEmbeddedFileWriter(
     // use host OS macros to decide which writer to use.
     // Cobalt also has Windows-based Posix target platform,
     // in which case generic writer should be used.
+#if defined(V8_TARGET_OS_ANDROID)
+    // When cross-compiling for Android on macOS, the embedded.S will be
+    // assembled by the NDK toolchain which expects ELF, not Mach-O.
+    // Use the generic (ELF) writer in this case.
+    embedded_target_os = EmbeddedTargetOs::kGeneric;
+#else
     switch(DefaultEmbeddedTargetOs()) {
       case EmbeddedTargetOs::kMac:
 #if defined(V8_TARGET_OS_WIN)
@@ -173,6 +179,7 @@ std::unique_ptr<PlatformEmbeddedFileWriterBase> NewPlatformEmbeddedFileWriter(
         // In the block below, we will use WriterGeneric for other cases.
         break;
     }
+#endif  // V8_TARGET_OS_ANDROID
   }
 
   if (embedded_target_os == EmbeddedTargetOs::kAIX) {

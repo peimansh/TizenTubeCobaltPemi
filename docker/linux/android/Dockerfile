@@ -21,7 +21,6 @@ RUN apt update -qqy \
         libxml2-dev \
         default-jdk \
         binutils-arm-linux-gnueabi \
-        g++-multilib \
     && /opt/clean-after-apt.sh
 
 RUN mkdir -p /root/.android

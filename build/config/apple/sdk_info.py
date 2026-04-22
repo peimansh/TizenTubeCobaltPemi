@@ -59,11 +59,26 @@ def FillXcodeVersion(settings, developer_dir):
     settings['xcode_build'] = version_plist['ProductBuildVersion']
     return
 
-  lines = subprocess.check_output(['xcodebuild',
-                                   '-version']).decode('UTF-8').splitlines()
-  settings['xcode_version'] = FormatVersion(lines[0].split()[-1])
-  settings['xcode_version_int'] = int(settings['xcode_version'], 10)
-  settings['xcode_build'] = lines[-1].split()[-1]
+  try:
+    lines = subprocess.check_output(['xcodebuild',
+                                     '-version']).decode('UTF-8').splitlines()
+    settings['xcode_version'] = FormatVersion(lines[0].split()[-1])
+    settings['xcode_version_int'] = int(settings['xcode_version'], 10)
+    settings['xcode_build'] = lines[-1].split()[-1]
+  except (subprocess.CalledProcessError, FileNotFoundError):
+    # Fallback for Command Line Tools only (no full Xcode)
+    try:
+      clang_version = subprocess.check_output(
+          ['clang', '--version']).decode('UTF-8')
+      # Extract version like "15.0.0" from clang output
+      import re
+      match = re.search(r'clang-(\d+)', clang_version)
+      ver = match.group(1) if match else '1500'
+      settings['xcode_version'] = ver + '0' * (4 - len(ver))
+    except Exception:
+      settings['xcode_version'] = '1500'
+    settings['xcode_version_int'] = int(settings['xcode_version'], 10)
+    settings['xcode_build'] = '0'
 
 
 def FillMachineOSBuild(settings):
@@ -80,16 +95,22 @@ def FillSDKPathAndVersion(settings, platform, xcode_version):
   settings['sdk_version'] = subprocess.check_output(
       ['xcrun', '-sdk', platform,
        '--show-sdk-version']).decode('UTF-8').strip()
-  settings['sdk_platform_path'] = subprocess.check_output(
-      ['xcrun', '-sdk', platform,
-       '--show-sdk-platform-path']).decode('UTF-8').strip()
+  try:
+    settings['sdk_platform_path'] = subprocess.check_output(
+        ['xcrun', '-sdk', platform,
+         '--show-sdk-platform-path']).decode('UTF-8').strip()
+  except subprocess.CalledProcessError:
+    # Command Line Tools don't support --show-sdk-platform-path
+    settings['sdk_platform_path'] = settings['sdk_path']
   settings['sdk_build'] = subprocess.check_output(
       ['xcrun', '-sdk', platform,
        '--show-sdk-build-version']).decode('UTF-8').strip()
-  settings['toolchains_path'] = os.path.join(
-      subprocess.check_output(['xcode-select',
-                               '-print-path']).decode('UTF-8').strip(),
-      'Toolchains/XcodeDefault.xctoolchain')
+  dev_path = subprocess.check_output(['xcode-select',
+                               '-print-path']).decode('UTF-8').strip()
+  toolchains_path = os.path.join(dev_path, 'Toolchains/XcodeDefault.xctoolchain')
+  if not os.path.isdir(toolchains_path):
+    toolchains_path = dev_path
+  settings['toolchains_path'] = toolchains_path
 
 
 def CreateXcodeSymlinkAt(src, dst, root_build_dir):

@@ -944,9 +944,13 @@ public class StarboardBridge {
   @SuppressWarnings("unused")
   @UsedByNative
   protected void setDimScreen(float dimLevel) {
+    android.util.Log.i("DIM-JAVA", "StarboardBridge.setDimScreen called with dimLevel=" + dimLevel);
     Activity activity = activityHolder.get();
     if (activity instanceof CobaltActivity) {
+      android.util.Log.i("DIM-JAVA", "Forwarding to CobaltActivity");
       ((CobaltActivity) activity).setDimScreen(dimLevel);
+    } else {
+      android.util.Log.w("DIM-JAVA", "Activity is not CobaltActivity: " + (activity != null ? activity.getClass().getName() : "null"));
     }
   }
 

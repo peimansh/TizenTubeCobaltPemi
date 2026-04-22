@@ -20,6 +20,8 @@
 #include <memory>
 #include <utility>
 
+#include "base/logging.h"
+
 #if defined(ANDROID)
 #include "starboard/android/shared/jni_env_ext.h"
 #include "starboard/android/shared/jni_utils.h"
@@ -105,21 +107,27 @@ void H5vccTizenTube::SetFrameRate(float frame_rate) const {
 }
 
 void H5vccTizenTube::SetDimScreen(float dim_level) const {
+  LOG(INFO) << "[DIM-CPP] SetDimScreen called with level=" << dim_level;
 #if defined(ANDROID)
   JniEnvExt* env = JniEnvExt::Get();
   // Accept 0-100 percent values, pass through as-is
   // Values outside 0-100 are clamped by Android side
   current_dim_level_ = dim_level;
+  LOG(INFO) << "[DIM-CPP] Calling JNI setDimScreen with level=" << dim_level;
   env->CallStarboardVoidMethodOrAbort("setDimScreen", "(F)V", dim_level);
+  LOG(INFO) << "[DIM-CPP] JNI setDimScreen returned";
 #endif
 }
 
 void H5vccTizenTube::ToggleDimScreen() const {
+  LOG(INFO) << "[DIM-CPP] ToggleDimScreen called, current_dim_level_=" << current_dim_level_;
 #if defined(ANDROID)
   // Toggle between fully dimmed (100%) and normal (0%)
   if (current_dim_level_ > 0) {
+    LOG(INFO) << "[DIM-CPP] Toggling to 0 (undim)";
     SetDimScreen(0);
   } else {
+    LOG(INFO) << "[DIM-CPP] Toggling to 100 (dim)";
     SetDimScreen(100);
   }
 #endif

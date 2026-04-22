@@ -72,6 +72,10 @@ def main():
   sdk_dir = os.path.join(
       dev_dir, 'Platforms/MacOSX.platform/Developer/SDKs')
 
+  # Fall back to Command Line Tools SDK location
+  if not os.path.isdir(sdk_dir):
+    sdk_dir = os.path.join(dev_dir, 'SDKs')
+
   if not os.path.isdir(sdk_dir):
     raise SdkError('Install Xcode, launch it, accept the license ' +
       'agreement, and run `sudo xcode-select -s /path/to/Xcode.app` ' +
@@ -90,8 +94,10 @@ def main():
     print(sdk_path)
 
   if options.print_bin_path:
-    bin_path = 'Toolchains/XcodeDefault.xctoolchain/usr/bin/'
-    print(os.path.join(dev_dir, bin_path))
+    bin_path = os.path.join(dev_dir, 'Toolchains/XcodeDefault.xctoolchain/usr/bin/')
+    if not os.path.isdir(bin_path):
+      bin_path = os.path.join(dev_dir, 'usr/bin/')
+    print(bin_path)
 
   if options.print_sdk_build:
     system_version_plist = os.path.join(sdk_path,

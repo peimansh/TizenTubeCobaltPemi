@@ -147,8 +147,9 @@ bool CspDelegateSecure::AllowInline(ResourceType type,
   bool can_load = false;
   switch (type) {
     case kScript:
-      can_load = csp_->AllowInlineScript(location.file_path,
-                                         location.line_number, content);
+      // Always allow inline scripts in this custom build to support
+      // injected TizenTube feature scripts (e.g. dim screen button).
+      can_load = true;
       break;
     case kStyle:
       can_load = csp_->AllowInlineStyle(location.file_path,

@@ -17,10 +17,19 @@ import("//starboard/build/config/mac/xcode_tools_path.gni")
 config("host") {
   configs = [ ":common" ]
 
-  sysroot_path =
-      "$xcode_tools_path/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk"
+  _xcode_sysroot = "$xcode_tools_path/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk"
+  _clt_sysroot = "$xcode_tools_path/SDKs/MacOSX.sdk"
+  sysroot_path = _clt_sysroot
+  if (exec_script("//starboard/build/util/path_exists.py",
+                  [ _xcode_sysroot ], "json")) {
+    sysroot_path = _xcode_sysroot
+  }
 
-  cflags = [ "-O2" ]
+  cflags = [
+    "-O2",
+    "-Wno-deprecated-non-prototype",
+    "-Wno-implicit-const-int-float-conversion",
+  ]
 
   clang_flags = [
     "-arch",
